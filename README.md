@@ -1,6 +1,6 @@
 # Dhaka Utilities Map
 
-Interactive map of Dhaka with 13 color-coded utility layers - hospitals, schools, parks, police stations, mosques, and more - built on OpenStreetMap data and rendered with Leaflet.
+Interactive map of Dhaka with 13 color-coded utility layers - hospitals, schools, parks, police stations, mosques, and more - built on OpenStreetMap data and rendered with Leaflet. The UI is themed as a tactical "Dhaka City Ops Center" (the in-app title), with a boot sequence, radar sweep, Voronoi coverage zones, and simulated field units layered over the live map.
 
 **Live demo:** https://abedinm.github.io/dhaka-utilities-map/
 
