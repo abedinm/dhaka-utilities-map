@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>DHAKA CITY OPS CENTER</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb" crossorigin="anonymous" referrerpolicy="no-referrer"/>
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 :root{
@@ -500,7 +500,7 @@ html,body{
     </div>
     <div class="sbh-search">
       <span class="sbh-si">⌕</span>
-      <input class="sbh-input" id="search" type="text" placeholder="Search utilities…"/>
+      <input class="sbh-input" id="search" type="text" placeholder="Search utilities…" aria-label="Search utilities"/>
     </div>
   </div>
   <div class="sbb" id="sbb"></div>
@@ -517,7 +517,7 @@ html,body{
 
 <!-- TOP BAR -->
 <div id="tb">
-  <button class="tbb" onclick="toggleSB()">☰</button>
+  <button class="tbb" onclick="toggleSB()" aria-label="Toggle sidebar">☰</button>
   <div class="tbt">⬡ Dhaka Ops</div>
   <div class="tbsep"></div>
   <div class="srow">
@@ -527,12 +527,12 @@ html,body{
   </div>
   <div style="margin-left:auto;display:flex;align-items:center;gap:6px">
     <div class="opill"><div class="opip"></div><span id="op-txt">— Online</span></div>
-    <button class="tbb" onclick="toggleLegend()">▤</button>
+    <button class="tbb" onclick="toggleLegend()" aria-label="Toggle legend">▤</button>
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/d3-delaunay@6/dist/d3-delaunay.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" integrity="sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-delaunay@6.0.4/dist/d3-delaunay.min.js" integrity="sha384-VOXGNLi40onWvNCRY7SBRxwhW7EPHDfwmHWrQ5cNblbDOBlxq2jpuCizi4/ajTCD" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>
 // ═══════════════════════════════════════════════════════
 //  UTILITY CATEGORIES
@@ -600,10 +600,16 @@ const TILES = {
   light: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
   osm:   'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
 };
-let tileLayer = L.tileLayer(TILES.dark,{maxZoom:19}).addTo(map);
+const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const ATTRIB = {
+  dark:  OSM_ATTR + ' &copy; <a href="https://carto.com/attributions">CARTO</a>',
+  light: OSM_ATTR + ' &copy; <a href="https://carto.com/attributions">CARTO</a>',
+  osm:   OSM_ATTR,
+};
+let tileLayer = L.tileLayer(TILES.dark,{maxZoom:19,attribution:ATTRIB.dark}).addTo(map);
 function setTile(k,btn){
   map.removeLayer(tileLayer);
-  tileLayer = L.tileLayer(TILES[k],{maxZoom:19}).addTo(map);
+  tileLayer = L.tileLayer(TILES[k],{maxZoom:19,attribution:ATTRIB[k]}).addTo(map);
   tileLayer.bringToBack();
   document.querySelectorAll('.sstyle').forEach(b=>b.classList.remove('on'));
   btn.classList.add('on');
@@ -643,6 +649,7 @@ resizeRadar();
 window.addEventListener('resize',resizeRadar);
 
 function drawRadar(){
+  if(document.hidden){ requestAnimationFrame(drawRadar); return; }
   const W=RC.width, H=RC.height;
   rctx.clearRect(0,0,W,H);
 
@@ -730,7 +737,7 @@ drawRadar();
 // ═══════════════════════════════════════════════════════
 function recomputeVoronoi(){
   voronoiLayer.clearLayers();
-  if(!voronoiOn||!window.d3Delaunay) return;
+  if(!voronoiOn||!window.d3?.Delaunay) return;
 
   const vis = USERS.filter(u=>userVis[u.id]&&u.status!=='offline');
   if(vis.length<2) return;
@@ -742,7 +749,7 @@ function recomputeVoronoi(){
     return [p.x,p.y];
   });
 
-  const delaunay = d3Delaunay.Delaunay.from(pts);
+  const delaunay = d3.Delaunay.from(pts);
   const voronoi  = delaunay.voronoi([-PAD,-PAD,W+PAD,H+PAD]);
 
   vis.forEach((u,i)=>{
@@ -782,6 +789,7 @@ function recomputeVoronoi(){
 
 // Breathing: oscillate fill opacity
 setInterval(()=>{
+  if(document.hidden||!voronoiOn) return;
   breathPhase += 0.04;
   const mul = 0.72 + 0.28*(0.5+0.5*Math.sin(breathPhase));
   voronoiLayer.eachLayer(p=>p.setStyle({fillOpacity:voronoiAlpha*mul}));
@@ -959,6 +967,15 @@ function beep(freq=440,dur=0.08,vol=0.05){
     osc.stop(ac.currentTime+dur);
   }catch(e){}
 }
+// Browsers suspend AudioContext until a user gesture — resume on first interaction
+function unlockAudio(){
+  const ac=getAudio();
+  if(ac.state==='suspended') ac.resume();
+  window.removeEventListener('pointerdown',unlockAudio);
+  window.removeEventListener('keydown',unlockAudio);
+}
+window.addEventListener('pointerdown',unlockAudio);
+window.addEventListener('keydown',unlockAudio);
 
 // ═══════════════════════════════════════════════════════
 //  SIDEBAR RENDER
@@ -970,7 +987,7 @@ function renderSidebar(){
   <div class="vctrl">
     <div class="vctrl-row">
       <span class="vctrl-lbl">⬡ Voronoi Zones</span>
-      <button class="vtog on" id="vtog" onclick="toggleVoronoi(this)"></button>
+      <button class="vtog on" id="vtog" onclick="toggleVoronoi(this)" aria-label="Toggle Voronoi zones"></button>
     </div>
     <div class="vctrl-row">
       <span class="vctrl-sub">Zone opacity</span>
@@ -1032,7 +1049,13 @@ function renderSidebar(){
 function updateUserRows(){
   USERS.forEach(u=>{
     const el=document.getElementById('ui-'+u.id);
-    if(el) el.className='urow'+(userVis[u.id]?'':' hidden');
+    if(!el) return;
+    el.className='urow'+(userVis[u.id]?'':' hidden');
+    const tbtn=el.querySelectorAll('.uact')[1];   // the visibility toggle button
+    if(tbtn){
+      tbtn.textContent=userVis[u.id]?'👁':'✕';
+      tbtn.style.background=userVis[u.id]?'':'rgba(255,68,68,.15)';
+    }
   });
   updateStats();
 }
@@ -1077,9 +1100,17 @@ function toggleLegend(){document.getElementById('lgp').classList.toggle('show')}
 // ═══════════════════════════════════════════════════════
 //  UTILITY MARKERS
 // ═══════════════════════════════════════════════════════
+// HTML-escape untrusted OpenStreetMap tag values before injecting into popup markup
+function esc(s){
+  return String(s).replace(/[&<>"']/g,ch=>(
+    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+
 function catFromTags(tags){
   if(tags.amenity) for(const c of CATS){
     if(c.tag.amenity===tags.amenity){
+      // place_of_worship covers all religions; exclude any explicitly non-muslim.
+      // Untagged worship places stay as mosques (the dominant case in Dhaka).
       if(c.id==='mosque'&&tags.religion&&tags.religion!=='muslim') return null;
       return c;
     }
@@ -1094,11 +1125,12 @@ function makeUtilMarker(c,lat,lng,name,tags){
   const op=tags.operator||tags.brand||'';
   const m=L.circleMarker([lat,lng],{radius:c.r,fillColor:c.color,fillOpacity:.82,
     color:'rgba(255,255,255,.4)',weight:1.5});
+  m.poiName=name||'';   // used by the search filter
   m.bindPopup(`
     <div class="ph">
       <div class="pbadge" style="background:rgba(${c.rgb},.15);color:${c.color}">${c.icon} ${c.label.replace(/s$/,'')}</div>
-      <div class="pname">${name||'Unnamed'}</div>
-      <div class="psub">${op?`${op}<br/>`:''}📍 ${addr}</div>
+      <div class="pname">${esc(name||'Unnamed')}</div>
+      <div class="psub">${op?`${esc(op)}<br/>`:''}📍 ${esc(addr)}</div>
     </div>
     <div class="pfoot">OpenStreetMap data</div>
   `,{className:'custom-popup',maxWidth:270});
@@ -1109,13 +1141,23 @@ function makeUtilMarker(c,lat,lng,name,tags){
   return m;
 }
 
+const seenPOI=new Set();
 function processElements(els){
   els.forEach(el=>{
     const tags=el.tags||{};
     const c=catFromTags(tags); if(!c) return;
     const lat=el.lat??el.center?.lat, lng=el.lon??el.center?.lon;
-    if(!lat||!lng) return;
+    if(lat==null||lng==null) return;
     const name=tags.name||tags['name:en']||tags['name:bn']||c.label.replace(/s$/,'');
+    // De-dup features mapped as both a node and a way. For named features, key by
+    // category+name within a ~111m cell (so same-name branches farther apart survive);
+    // for unnamed ones, key by category + ~11m coords.
+    const generic=c.label.replace(/s$/,'');
+    const key=name&&name!==generic
+      ? c.id+'|'+name.toLowerCase()+'|'+lat.toFixed(3)+','+lng.toFixed(3)
+      : c.id+'|'+lat.toFixed(4)+','+lng.toFixed(4);
+    if(seenPOI.has(key)) return;
+    seenPOI.add(key);
     catData[c.id].push({name,lat,lng});
     catLayers[c.id].addLayer(makeUtilMarker(c,lat,lng,name,tags));
   });
@@ -1139,13 +1181,16 @@ function toggleAll(on){
   });
   updateStats();
 }
+let searchTmr;
 document.getElementById('search').addEventListener('input',function(){
   const q=this.value.toLowerCase().trim();
-  CATS.forEach(c=>catLayers[c.id].eachLayer(m=>{
-    const hit=!q||(m.getPopup()?.getContent()||'').toLowerCase().includes(q);
-    const cat=CATS.find(x=>x.id===c.id);
-    m.setStyle({fillOpacity:hit?.88:.07,radius:hit?cat.r:Math.max(cat.r-2,2)});
-  }));
+  clearTimeout(searchTmr);
+  searchTmr=setTimeout(()=>{
+    CATS.forEach(c=>catLayers[c.id].eachLayer(m=>{
+      const hit=!q||(m.poiName||'').toLowerCase().includes(q);
+      m.setStyle({fillOpacity:hit?.88:.07,radius:hit?c.r:Math.max(c.r-2,2)});
+    }));
+  },120);
 });
 
 // ═══════════════════════════════════════════════════════
@@ -1163,10 +1208,12 @@ function updateStats(){
   const sn=document.getElementById('sn-u');
   if(sn) sn.textContent=`${USERS.filter(u=>u.status==='online').length} ONLINE`;
 }
+const animTimers={};
 function animN(id,to){
   const el=document.getElementById(id);if(!el)return;
+  clearInterval(animTimers[id]);
   const fr=parseInt(el.textContent)||0;let t=0;
-  const ti=setInterval(()=>{t+=20;el.textContent=Math.round(fr+(to-fr)*Math.min(t/600,1));if(t>=600)clearInterval(ti)},20);
+  animTimers[id]=setInterval(()=>{t+=20;el.textContent=Math.round(fr+(to-fr)*Math.min(t/600,1));if(t>=600)clearInterval(animTimers[id])},20);
 }
 
 // Clock
@@ -1214,6 +1261,7 @@ async function fetchData(){
     processElements(j.elements);
     bootProg(100,'SYSTEM FULLY OPERATIONAL');
   }catch(e){
+    console.warn('Overpass fetch failed, using fallback dataset:',e);
     bootProg(80,'API UNAVAILABLE — LOADING FALLBACK DATA...');
     loadFallback();
     bootProg(100,'FALLBACK DATA LOADED');
@@ -1321,6 +1369,7 @@ const BOOT_LINES=[
 ];
 let bootP=0;
 function bootProg(pct,msg){
+  if(pct<bootP) return;   // keep the bar monotonic: boot typewriter + fetch both write it
   bootP=pct;
   document.getElementById('ldf').style.width=pct+'%';
   document.getElementById('ldpct').textContent=pct+'%';
@@ -1332,8 +1381,9 @@ async function runBoot(){
   const cur=document.createElement('span');cur.className='boot-cursor';
   cont.appendChild(cur);
 
-  for(const line of BOOT_LINES){
-    await sleep(line.delay - (BOOT_LINES.indexOf(line)>0?BOOT_LINES[BOOT_LINES.indexOf(line)-1].delay:0));
+  for(let li=0;li<BOOT_LINES.length;li++){
+    const line=BOOT_LINES[li];
+    await sleep(line.delay - (li>0?BOOT_LINES[li-1].delay:0));
     const el=document.createElement('div');
     el.className='boot-line '+(line.cls||'');
     cont.insertBefore(el,cur);
@@ -1341,7 +1391,7 @@ async function runBoot(){
       await sleep(14);
       el.textContent+=line.t[i];
     }
-    bootProg(Math.round(8+(BOOT_LINES.indexOf(line)/BOOT_LINES.length)*52),'');
+    bootProg(Math.round(8+(li/BOOT_LINES.length)*52),'');
   }
   cur.remove();
   await sleep(400);
