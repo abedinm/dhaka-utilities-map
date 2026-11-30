@@ -182,7 +182,11 @@ html,body{
 .sch{
   display:flex;align-items:center;gap:7px;padding:9px 13px 4px;
   cursor:pointer;user-select:none;border-bottom:1px solid rgba(0,229,255,.06);
+  width:100%;background:none;border-top:0;border-left:0;border-right:0;
+  color:inherit;font-family:inherit;text-align:left;
 }
+/* Keyboard focus: several controls set outline:none, so draw one back */
+button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .sch-t{
   font-size:.6rem;font-weight:800;letter-spacing:.14em;
   text-transform:uppercase;color:var(--tx3);flex:1;
@@ -490,7 +494,7 @@ html,body{
 <div class="hud-c hud-bl"></div>
 <div class="hud-c hud-br"></div>
 
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <div id="map"></div>
 <div id="lgp"></div>
 
@@ -512,7 +516,7 @@ html,body{
     </div>
     <div class="sbh-search">
       <span class="sbh-si">⌕</span>
-      <input class="sbh-input" id="search" type="text" placeholder="Search utilities…"/>
+      <input class="sbh-input" id="search" type="search" placeholder="Search utilities…" aria-label="Search utilities by name, type or street"/>
     </div>
   </div>
   <div class="sbb" id="sbb"></div>
@@ -529,17 +533,17 @@ html,body{
 
 <!-- TOP BAR -->
 <div id="tb">
-  <button class="tbb" onclick="toggleSB()">☰</button>
+  <button class="tbb" id="sb-toggle" onclick="toggleSB()" aria-label="Toggle sidebar" aria-controls="sb" aria-expanded="true">☰</button>
   <div class="tbt">⬡ Dhaka Ops</div>
   <div class="tbsep"></div>
   <div class="srow">
-    <button class="sstyle on" onclick="setTile('dark',this)">🌑 Dark</button>
-    <button class="sstyle" onclick="setTile('light',this)">☀ Light</button>
-    <button class="sstyle" onclick="setTile('osm',this)">🗺 Street</button>
+    <button class="sstyle on" onclick="setTile('dark',this)" aria-pressed="true">🌑 Dark</button>
+    <button class="sstyle" onclick="setTile('light',this)" aria-pressed="false">☀ Light</button>
+    <button class="sstyle" onclick="setTile('osm',this)" aria-pressed="false">🗺 Street</button>
   </div>
   <div style="margin-left:auto;display:flex;align-items:center;gap:6px">
     <div class="opill"><div class="opip"></div><span id="op-txt">— Online</span></div>
-    <button class="tbb" onclick="toggleLegend()">▤</button>
+    <button class="tbb" id="lg-toggle" onclick="toggleLegend()" aria-label="Show legend" aria-controls="lgp" aria-expanded="false">▤</button>
   </div>
 </div>
 
@@ -622,8 +626,10 @@ function setTile(k,btn){
   const el = tileLayer.getContainer();
   el.classList.remove('tiles-dark','tiles-light');
   if(TILE_CLASS[k]) el.classList.add(TILE_CLASS[k]);
-  document.querySelectorAll('.sstyle').forEach(b=>b.classList.remove('on'));
-  btn.classList.add('on');
+  document.querySelectorAll('.sstyle').forEach(b=>{
+    b.classList.toggle('on',b===btn);
+    b.setAttribute('aria-pressed',b===btn);
+  });
 }
 
 // Layer order: voronoi → trails → utility markers → user markers
@@ -987,22 +993,22 @@ function renderSidebar(){
   <div class="vctrl">
     <div class="vctrl-row">
       <span class="vctrl-lbl">⬡ Voronoi Zones</span>
-      <button class="vtog on" id="vtog" onclick="toggleVoronoi(this)"></button>
+      <button class="vtog on" id="vtog" onclick="toggleVoronoi(this)" aria-label="Voronoi zones" aria-pressed="true"></button>
     </div>
     <div class="vctrl-row">
       <span class="vctrl-sub">Zone opacity</span>
-      <input class="vslider" id="vslider" type="range" min="2" max="45" value="12"
+      <input class="vslider" id="vslider" type="range" min="2" max="45" value="12" aria-label="Zone opacity"
         oninput="setAlpha(this.value)" style="margin:0 8px"/>
       <span class="valpha" id="valpha">12%</span>
     </div>
   </div>
 
   <!-- USERS -->
-  <div class="sch open" onclick="toggleSec(this)">
+  <button type="button" class="sch open" onclick="toggleSec(this)" aria-expanded="true" aria-controls="sec-u">
     <span class="sch-t">Field Units</span>
     <span class="sch-n" id="sn-u">${USERS.filter(u=>u.status==='online').length} ONLINE</span>
-    <span class="sch-arr">▶</span>
-  </div>
+    <span class="sch-arr" aria-hidden="true">▶</span>
+  </button>
   <div class="scb" style="max-height:9999px" id="sec-u">
     <div class="sbar">
       <button class="sbarbtn" id="simb" onclick="toggleSim()">▶ SIMULATE</button>
@@ -1018,25 +1024,25 @@ function renderSidebar(){
         <div class="uname">${u.name}</div>
         <div class="umeta">${u.id} · ${u.role}</div>
       </div>
-      <button class="uact" onclick="flyToUser('${u.id}')" title="Fly to">🎯</button>
-      <button class="uact" onclick="toggleUser('${u.id}')" title="Toggle"
-        style="${!userVis[u.id]?'background:rgba(255,68,68,.15)':''}">${userVis[u.id]?'👁':'✕'}</button>
+      <button class="uact" onclick="flyToUser('${u.id}')" title="Fly to" aria-label="Fly to ${u.name}">🎯</button>
+      <button class="uact" id="ut-${u.id}" onclick="toggleUser('${u.id}')" title="Hide"
+        aria-label="Hide ${u.name}">👁</button>
     </div>`).join('')}
   </div>
 
   <!-- UTILITIES -->
-  <div class="sch open" onclick="toggleSec(this)" style="margin-top:6px">
+  <button type="button" class="sch open" onclick="toggleSec(this)" aria-expanded="true" aria-controls="sec-c" style="margin-top:6px">
     <span class="sch-t">Utility Layers</span>
     <span class="sch-n">${CATS.length} LAYERS</span>
-    <span class="sch-arr">▶</span>
-  </div>
+    <span class="sch-arr" aria-hidden="true">▶</span>
+  </button>
   <div class="scb" style="max-height:9999px" id="sec-c">
     <div class="cat-ctrl">
       <button class="ccbtn" onclick="toggleAll(true)">SHOW ALL</button>
       <button class="ccbtn" onclick="toggleAll(false)">HIDE ALL</button>
     </div>
     ${CATS.map(c=>`
-    <button class="crow on" id="cr-${c.id}" style="--cc:${c.color};--ccr:${c.rgb}"
+    <button class="crow on" id="cr-${c.id}" style="--cc:${c.color};--ccr:${c.rgb}" aria-pressed="true"
       onclick="toggleCat('${c.id}')">
       <div class="cglyph"></div>
       <span class="cemoji">${c.icon}</span>
@@ -1050,6 +1056,14 @@ function updateUserRows(){
   USERS.forEach(u=>{
     const el=document.getElementById('ui-'+u.id);
     if(el) el.className='urow'+(userVis[u.id]?'':' hidden');
+    const b=document.getElementById('ut-'+u.id);
+    if(b){
+      const vis=userVis[u.id];
+      b.textContent=vis?'👁':'✕';
+      b.title=vis?'Hide':'Show';
+      b.setAttribute('aria-label',(vis?'Hide ':'Show ')+u.name);
+      b.style.background=vis?'':'rgba(255,68,68,.15)';
+    }
   });
   updateStats();
 }
@@ -1059,6 +1073,7 @@ function updateUserRows(){
 // ═══════════════════════════════════════════════════════
 function toggleSec(h){
   h.classList.toggle('open');
+  h.setAttribute('aria-expanded',h.classList.contains('open'));
   const b=h.nextElementSibling;
   b.style.maxHeight=h.classList.contains('open')?'9999px':'0';
 }
@@ -1069,6 +1084,7 @@ function toggleSec(h){
 function toggleVoronoi(btn){
   voronoiOn=!voronoiOn;
   btn.classList.toggle('on',voronoiOn);
+  btn.setAttribute('aria-pressed',voronoiOn);
   recomputeVoronoi();
   showToast(voronoiOn?'⬡ VORONOI ZONES ENABLED':'⬡ VORONOI ZONES HIDDEN');
   beep(voronoiOn?660:330,0.12,0.08);
@@ -1089,7 +1105,12 @@ function renderLegend(){
     '<div class="lgt">Utilities</div>'+
     CATS.map(c=>`<div class="lgr"><div class="lgd" style="background:${c.color};box-shadow:0 0 4px ${c.color}"></div><div class="lgl">${c.icon} ${c.label}</div></div>`).join('');
 }
-function toggleLegend(){document.getElementById('lgp').classList.toggle('show')}
+function toggleLegend(){
+  const open=document.getElementById('lgp').classList.toggle('show');
+  const b=document.getElementById('lg-toggle');
+  b.setAttribute('aria-expanded',open);
+  b.setAttribute('aria-label',open?'Hide legend':'Show legend');
+}
 
 // ═══════════════════════════════════════════════════════
 //  UTILITY MARKERS
@@ -1163,6 +1184,7 @@ function toggleCat(id){
   catActive[id]=!catActive[id];
   catActive[id]?catLayers[id].addTo(map):map.removeLayer(catLayers[id]);
   document.getElementById('cr-'+id)?.classList.toggle('on',catActive[id]);
+  document.getElementById('cr-'+id)?.setAttribute('aria-pressed',catActive[id]);
   updateStats();
 }
 function toggleAll(on){
@@ -1170,6 +1192,7 @@ function toggleAll(on){
     catActive[c.id]=on;
     on?catLayers[c.id].addTo(map):map.removeLayer(catLayers[c.id]);
     document.getElementById('cr-'+c.id)?.classList.toggle('on',on);
+    document.getElementById('cr-'+c.id)?.setAttribute('aria-pressed',on);
   });
   updateStats();
 }
@@ -1213,6 +1236,7 @@ function toggleSB(){
   sbOpen=!sbOpen;
   document.getElementById('sb').classList.toggle('closed',!sbOpen);
   document.getElementById('tb').classList.toggle('full',!sbOpen);
+  document.getElementById('sb-toggle').setAttribute('aria-expanded',sbOpen);
 }
 let toastTmr;
 function showToast(msg,ms=3200){
@@ -1415,6 +1439,7 @@ if(narrow.matches){
   sbOpen=false;
   document.getElementById('sb').classList.add('closed');
   document.getElementById('tb').classList.add('full');
+  document.getElementById('sb-toggle').setAttribute('aria-expanded','false');
 }
 map.on('click',()=>{if(sbOpen&&narrow.matches) toggleSB()});
 </script>
