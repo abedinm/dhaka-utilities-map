@@ -100,6 +100,13 @@ html,body{
   background:linear-gradient(180deg,rgba(0,229,255,.06) 0%,transparent 100%);
 }
 .sbh-brand{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+/* Close button: only on phones, where the open sidebar covers the ☰ button */
+.sb-close{
+  display:none;margin-left:auto;width:30px;height:30px;flex-shrink:0;
+  align-items:center;justify-content:center;border-radius:7px;cursor:pointer;
+  background:rgba(0,229,255,.06);border:1px solid var(--bd2);color:var(--ac);
+  font-size:.85rem;font-family:inherit;
+}
 .sbh-hex{
   width:36px;height:36px;flex-shrink:0;
   display:flex;align-items:center;justify-content:center;
@@ -450,6 +457,7 @@ html,body{
 @media(max-width:700px){
   #sb{width:265px}#sb.closed{transform:translateX(-265px)}
   #tb{left:0!important} .srow{display:none}
+  .sb-close{display:flex}
 }
 </style>
 </head>
@@ -495,6 +503,7 @@ html,body{
         <div class="sbh-title">OPS Center</div>
         <div class="sbh-sub">Dhaka City Intelligence System</div>
       </div>
+      <button class="sb-close" type="button" onclick="toggleSB()" aria-label="Close sidebar">✕</button>
     </div>
     <div class="status-bar">
       <div class="status-pip"></div>
@@ -1399,12 +1408,15 @@ fetchData();
 // Voronoi after map ready
 map.whenReady(()=>setTimeout(recomputeVoronoi,500));
 
-// Mobile: close sidebar
-if(window.innerWidth<700){
+// Phones: the sidebar starts closed and overlays the map when opened, so
+// tapping the map closes it again (same breakpoint as the CSS)
+const narrow=window.matchMedia('(max-width:700px)');
+if(narrow.matches){
   sbOpen=false;
   document.getElementById('sb').classList.add('closed');
   document.getElementById('tb').classList.add('full');
 }
+map.on('click',()=>{if(sbOpen&&narrow.matches) toggleSB()});
 </script>
 </body>
 </html>
