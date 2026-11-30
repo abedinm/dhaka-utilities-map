@@ -1097,9 +1097,15 @@ function catFromTags(tags){
   return null;
 }
 
-function makeUtilMarker(c,lat,lng,name,tags){
-  const addr=tags['addr:street']?tags['addr:street']+', Dhaka':'Dhaka, Bangladesh';
-  const op=tags.operator||tags.brand||'';
+// OSM tag values are user-edited text: escape them before building popup HTML
+function esc(v){
+  return String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+
+function makeUtilMarker(c,lat,lng,rawName,tags){
+  const name=esc(rawName);
+  const addr=tags['addr:street']?esc(tags['addr:street'])+', Dhaka':'Dhaka, Bangladesh';
+  const op=esc(tags.operator||tags.brand||'');
   const m=L.circleMarker([lat,lng],{radius:c.r,fillColor:c.color,fillOpacity:.82,
     color:'rgba(255,255,255,.4)',weight:1.5});
   m.bindPopup(`
