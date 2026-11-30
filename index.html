@@ -1102,12 +1102,24 @@ function esc(v){
   return String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 }
 
+// Marker style when not hovered: dimmed if it doesn't match the search box
+let searchQ='';
+function restStyle(c,searchText){
+  if(!searchQ) return {fillOpacity:.82,radius:c.r,color:'rgba(255,255,255,.4)',weight:1.5,opacity:1};
+  return searchText.includes(searchQ)
+    ? {fillOpacity:.88,radius:c.r,color:'rgba(255,255,255,.4)',weight:1.5,opacity:1}
+    : {fillOpacity:.07,radius:Math.max(c.r-2,2),color:'rgba(255,255,255,.4)',weight:1.5,opacity:.2};
+}
+
 function makeUtilMarker(c,lat,lng,rawName,tags){
   const name=esc(rawName);
   const addr=tags['addr:street']?esc(tags['addr:street'])+', Dhaka':'Dhaka, Bangladesh';
   const op=esc(tags.operator||tags.brand||'');
-  const m=L.circleMarker([lat,lng],{radius:c.r,fillColor:c.color,fillOpacity:.82,
-    color:'rgba(255,255,255,.4)',weight:1.5});
+  // What the search box matches: the place itself, not the popup's HTML
+  const searchText=[rawName,c.label,tags.operator,tags.brand,tags['addr:street']]
+    .filter(Boolean).join(' ').toLowerCase();
+  const m=L.circleMarker([lat,lng],{fillColor:c.color,...restStyle(c,searchText)});
+  m.searchText=searchText;
   m.bindPopup(`
     <div class="ph">
       <div class="pbadge" style="background:rgba(${c.rgb},.15);color:${c.color}">${c.icon} ${c.label.replace(/s$/,'')}</div>
@@ -1118,8 +1130,7 @@ function makeUtilMarker(c,lat,lng,rawName,tags){
   `,{className:'custom-popup',maxWidth:270});
   m.on('mouseover',()=>m.setStyle({fillOpacity:1,radius:c.r+2,
     color:c.color,weight:2}));
-  m.on('mouseout', ()=>m.setStyle({fillOpacity:.82,radius:c.r,
-    color:'rgba(255,255,255,.4)',weight:1.5}));
+  m.on('mouseout', ()=>m.setStyle(restStyle(c,m.searchText)));
   return m;
 }
 
@@ -1154,12 +1165,8 @@ function toggleAll(on){
   updateStats();
 }
 document.getElementById('search').addEventListener('input',function(){
-  const q=this.value.toLowerCase().trim();
-  CATS.forEach(c=>catLayers[c.id].eachLayer(m=>{
-    const hit=!q||(m.getPopup()?.getContent()||'').toLowerCase().includes(q);
-    const cat=CATS.find(x=>x.id===c.id);
-    m.setStyle({fillOpacity:hit?.88:.07,radius:hit?cat.r:Math.max(cat.r-2,2)});
-  }));
+  searchQ=this.value.toLowerCase().trim();
+  CATS.forEach(c=>catLayers[c.id].eachLayer(m=>m.setStyle(restStyle(c,m.searchText))));
 });
 
 // ═══════════════════════════════════════════════════════
