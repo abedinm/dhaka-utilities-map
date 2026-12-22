@@ -1169,13 +1169,30 @@ function makeUtilMarker(c,lat,lng,rawName,tags){
   return m;
 }
 
+// OSM often maps one place twice (a node and the building way around it).
+// Two entries count as the same place when they have the same category and
+// name and are within ~60 m, so genuine branches of one bank or pharmacy
+// chain, which are farther apart, all stay.
+const seenPlaces=new Map();
+function isDuplicatePlace(c,name,lat,lng,named){
+  const key=c.id+'|'+name.trim().toLowerCase();
+  const list=seenPlaces.get(key)||[];
+  const kmPerDegLng=111.32*Math.cos(lat*Math.PI/180);
+  const near=list.some(p=>Math.hypot((p.lat-lat)*111.32,(p.lng-lng)*kmPerDegLng)<(named?0.06:0.015));
+  if(!near){list.push({lat,lng});seenPlaces.set(key,list)}
+  return near;
+}
+
 function processElements(els){
   els.forEach(el=>{
     const tags=el.tags||{};
     const c=catFromTags(tags); if(!c) return;
     const lat=el.lat??el.center?.lat, lng=el.lon??el.center?.lon;
-    if(!lat||!lng) return;
-    const name=tags.name||tags['name:en']||tags['name:bn']||c.label.replace(/s$/,'');
+    if(lat==null||lng==null) return;
+    const realName=tags.name||tags['name:en']||tags['name:bn'];
+    const name=realName||c.label.replace(/s$/,'');
+    // unnamed places only match within ~15 m: two ATMs side by side are two places
+    if(isDuplicatePlace(c,name,lat,lng,!!realName)) return;
     catData[c.id].push({name,lat,lng});
     catLayers[c.id].addLayer(makeUtilMarker(c,lat,lng,name,tags));
   });
