@@ -4,7 +4,8 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
 <title>DHAKA CITY OPS CENTER</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
+  integrity="sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb" crossorigin="anonymous"/>
 <style>
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
 :root{
@@ -547,8 +548,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-off
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/d3-delaunay@6/dist/d3-delaunay.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"
+  integrity="sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO" crossorigin="anonymous"></script>
+<!-- exact version + SRI: the hash only holds if the file never changes. The UMD global is `d3` (d3.Delaunay). -->
+<script src="https://cdn.jsdelivr.net/npm/d3-delaunay@6.0.4/dist/d3-delaunay.min.js"
+  integrity="sha384-VOXGNLi40onWvNCRY7SBRxwhW7EPHDfwmHWrQ5cNblbDOBlxq2jpuCizi4/ajTCD" crossorigin="anonymous"></script>
 <script>
 // ═══════════════════════════════════════════════════════
 //  UTILITY CATEGORIES
@@ -753,7 +757,7 @@ drawRadar();
 // ═══════════════════════════════════════════════════════
 function recomputeVoronoi(){
   voronoiLayer.clearLayers();
-  if(!voronoiOn||!window.d3Delaunay) return;
+  if(!voronoiOn||!window.d3?.Delaunay) return;
 
   const vis = USERS.filter(u=>userVis[u.id]&&u.status!=='offline');
   if(vis.length<2) return;
@@ -765,7 +769,7 @@ function recomputeVoronoi(){
     return [p.x,p.y];
   });
 
-  const delaunay = d3Delaunay.Delaunay.from(pts);
+  const delaunay = d3.Delaunay.from(pts);
   const voronoi  = delaunay.voronoi([-PAD,-PAD,W+PAD,H+PAD]);
 
   vis.forEach((u,i)=>{
@@ -800,7 +804,8 @@ function recomputeVoronoi(){
     );
     voronoiLayer.addLayer(poly);
   });
-  voronoiLayer.bringToBack();
+  // L.layerGroup has no bringToBack(); send each polygon behind the markers
+  voronoiLayer.eachLayer(p=>p.bringToBack());
 }
 
 // Breathing: oscillate fill opacity
